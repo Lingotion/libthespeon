@@ -1,5 +1,9 @@
 name: Tag release
 
+# When a "RELEASE x.y.z" PR from release/x.y.z is merged into main, tag the
+# merge commit vx.y.z and create the GitHub Release with the notes from
+# CHANGELOG.md.
+
 on:
   pull_request:
     types: [closed]
@@ -16,22 +20,44 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+
       - name: Tag merge commit and create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
         run: |
+          set -euo pipefail
           version="${HEAD_REF#release/}"
           tag="v$version"
           prerelease=()
           case $version in *-*) prerelease=(--prerelease) ;; esac
 
+          # CHANGELOG.md entries are headed [x.y.z], without the tag's v prefix,
+          # and a prerelease such as 0.4.0-rc.1 uses the 0.4.0 entry.
+          notes="$RUNNER_TEMP/notes.md"
+          [ -f CHANGELOG.md ] || { echo "::error::CHANGELOG.md is missing"; exit 1; }
+          awk -v v="${version%%-*}" '
+            /^#+[[:space:]]*\[/ {
+              if (found) exit
+              if (index($0, "[" v "]")) { found = 1; next }
+            }
+            found { print }
+          ' CHANGELOG.md > "$notes"
+          grep -q '[^[:space:]]' "$notes" ||
+            { echo "::error::CHANGELOG.md has no entry, or an empty one, for ${version%%-*}"; exit 1; }
+
           # Tag first, so a rejected tag fails here instead of leaving a draft.
           gh api "repos/$GITHUB_REPOSITORY/git/refs" \
             -f ref="refs/tags/$tag" -f sha="$MERGE_SHA" > /dev/null
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "libthespeon $version" --generate-notes "${prerelease[@]}"
+            --title "libthespeon $version" --notes-file "$notes" \
+            "${prerelease[@]}"
 
           draft=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)
           [ "$draft" = false ] || { echo "Release $tag was left as a draft"; exit 1; }
