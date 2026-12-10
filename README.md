@@ -1,10 +1,19 @@
 # libthespeon
 
-libthespeon runs Lingotion Thespeon, a neural text-to-speech engine, locally on-device using the ONNX Runtime. It is a C shared library, plus a CLI for trying out voices and benchmarking.
+[![Latest release](https://img.shields.io/github/v/release/Lingotion/libthespeon?sort=semver&style=flat)](https://github.com/Lingotion/libthespeon/releases/latest)
+<a target="_blank" href="https://discord.gg/9f2HFyu5gF"><img src="https://dcbadge.limes.pink/api/server/https://discord.gg/9f2HFyu5gF?style=flat" alt="Join our Discord server" /></a>
+
+**Capture the Art of Acting!**
+
+**Lingotion Thespeon** is an acting engine that puts real actors in your game, using licensed clones. It captures how a line is performed, not just the sound of a voice, and performs it in real time on the player's device.
+
+libthespeon brings Thespeon to custom engines and tools: a C shared library built on ONNX Runtime, plus a CLI for trying out characters and benchmarking. It runs fully offline on the CPU, with no cloud costs or per-line fees.
+
+Every character is a licensed clone of a real actor's performance. Our actors keep control of their performances and earn royalties when their characters are used. Thespeon is built on derivative machine learning, not generative AI: it does not invent a new voice, it derives each line from the actor's licensed performances.
 
 ## Concepts
 
-- **Character module**: a voice. It comes in size tiers (`XS`, `S`, `M`, `L`, `XL`), where larger means higher acting fidelity but with higher performance requirements, and is identified either by its module identifier or by character name, module type and version.
+- **Character module**: one character, the licensed clone of a real actor's performance. It comes in size tiers (`XS`, `S`, `M`, `L`, `XL`), where larger means higher acting fidelity but with higher performance requirements, and is identified either by its module identifier or by character name, module type and version.
 - **Language module**: converts text in one language to phonemes. A character needs a language module for each language it speaks.
 - **Lingotion file** (`.lingotion`): a collection of module binaries. Imported files are unpacked into a data directory, which every other call reads from.
 
@@ -236,3 +245,6 @@ Specific characters can be entered in a text to influence the synthesis.
 | `◎` U+25CE | `THESPEON_AUDIO_SAMPLE_REQUEST` | Request the output sample index at this position. |
 
 The audio sample request character is particularly useful, as it can be used to synchronize audio output with events. See [Streaming](#streaming).
+
+## How this repository is made
+This repository is published from Lingotion's internal development repository by our release pipeline. Each release lands here as one commit with its own tag, and documentation fixes can land between releases. Anything changed here directly is replaced by the next release, so we can't accept pull requests in this repository. Please report issues on the [Issues page](https://github.com/Lingotion/libthespeon/issues) or in the Support section of the [Lingotion Discord](https://discord.gg/9f2HFyu5gF) instead.
